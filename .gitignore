@@ -1,0 +1,5 @@
+node_modules/
+static/issue-panel/node_modules/
+static/issue-panel/dist/
+.env
+.DS_Store

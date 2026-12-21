@@ -1,0 +1,110 @@
+modules:
+  jira:issuePanel:
+    - key: echoline-issue-panel
+      resource: issue-panel-resource
+      resolver:
+        function: resolver
+      viewportSize: large
+      title: EchoLine · Decision Drift
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  confluence:globalPage:
+    - key: echoline-decision-registry
+      resource: issue-panel-resource
+      resolver:
+        function: resolver
+      title: EchoLine Decision Registry
+      route: echoline-registry
+
+  rovo:agent:
+    - key: echoline-guard-agent
+      name: EchoLine Guard
+      description:
+        Detects architectural decision drift by tracing Jira issues against
+        Confluence RFCs and past incidents.
+      prompt: >
+        You are EchoLine Guard, an architectural memory assistant. When asked
+        about a Jira issue or proposed technical change, use your actions to
+        check active architectural decisions, identify potential drift or
+        conflicts, find the decision owner, and cite the exact Confluence RFC.
+      actions:
+        - check-decision-drift
+        - find-decision-owner
+
+  action:
+    - key: check-decision-drift
+      name: Check Decision Drift
+      function: checkDriftAction
+      actionVerb: GET
+      description:
+        Checks a Jira issue summary and tags against active architectural
+        decisions to detect conflicts.
+      inputs:
+        issueKey:
+          title: Issue Key
+          type: string
+          required: true
+          description: The Jira issue key (e.g., ENG-142).
+        summary:
+          title: Summary
+          type: string
+          required: true
+          description: Brief description of the proposed work.
+    - key: find-decision-owner
+      name: Find Decision Owner
+      function: findDecisionOwnerAction
+      actionVerb: GET
+      description:
+        Finds the architectural decision owner and constraint for a given
+        repo or topic.
+      inputs:
+        repo:
+          title: Repository
+          type: string
+          required: false
+          description: Repository name (e.g., auth-service).
+        keyword:
+          title: Keyword
+          type: string
+          required: false
+          description: Topic keyword (e.g., redis, jwt, postgres).
+
+  webtrigger:
+    - key: echoline-mcp-endpoint
+      function: mcpHandler
+
+  trigger:
+    - key: echoline-issue-created-trigger
+      function: onIssueCreated
+      events:
+        - avi:jira:created:issue
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: checkDriftAction
+      handler: index.checkDriftAction
+    - key: onIssueCreated
+      handler: index.onIssueCreated
+    - key: findDecisionOwnerAction
+      handler: index.findDecisionOwnerAction
+    - key: mcpHandler
+      handler: index.handleMcpRequest
+
+resources:
+  - key: issue-panel-resource
+    path: static/issue-panel/dist
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:confluence-content.all
+    - read:confluence-space.summary
+    - search:confluence
+    - storage:app
+
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/c80172d4-e1af-4e3b-aa80-64280ebf2579
